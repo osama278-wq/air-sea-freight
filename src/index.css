@@ -1,0 +1,200 @@
+@import "tailwindcss";
+
+:root {
+  --hte-navy: #0E2B5C;
+  --hte-navy-deep: #0B2154;
+  --hte-blue: #1F71BC;
+  --hte-blue-hover: #046BD2;
+  --hte-sky: #6EBAFF;
+  --hte-text: #334155;
+  --hte-text-dark: #2B3547;
+  --hte-muted: #64748B;
+  --hte-surface: #F5F5F5;
+}
+
+@theme {
+  --font-display: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Montserrat", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-hte-navy: #0E2B5C;
+  --color-hte-navy-deep: #0B2154;
+  --color-hte-blue: #1F71BC;
+  --color-hte-blue-hover: #046BD2;
+  --color-hte-sky: #6EBAFF;
+  --color-hte-text: #334155;
+  --color-hte-text-dark: #2B3547;
+  --color-hte-muted: #64748B;
+  --color-hte-surface: #F5F5F5;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--hte-text);
+    background-color: var(--hte-surface);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--hte-text);
+    background-color: var(--hte-surface);
+    line-height: 1.7;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  .hte-card {
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(14, 43, 92, 0.06);
+  }
+
+  .hte-hero-bg {
+    background-color: var(--hte-navy);
+    background-image:
+      repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.045) 0px,
+        rgba(255, 255, 255, 0.045) 1px,
+        transparent 1px,
+        transparent 14px
+      ),
+      linear-gradient(135deg, var(--hte-navy) 0%, var(--hte-navy-deep) 100%);
+  }
+
+  .hte-btn-primary {
+    background-color: var(--hte-blue);
+    color: #FFFFFF;
+    border: 1px solid var(--hte-blue);
+    border-radius: 5px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    padding: 12px 24px;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .hte-btn-primary:hover {
+    background-color: var(--hte-blue-hover);
+    border-color: var(--hte-blue-hover);
+  }
+
+  .hte-btn-primary:focus-visible {
+    outline: 2px solid var(--hte-blue);
+    outline-offset: 2px;
+  }
+
+  .hte-btn-secondary {
+    background-color: #FFFFFF;
+    color: var(--hte-blue);
+    border: 1px solid var(--hte-blue);
+    border-radius: 5px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    padding: 12px 24px;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+
+  .hte-btn-secondary:hover {
+    background-color: #EEF5FC;
+    border-color: var(--hte-blue-hover);
+    color: var(--hte-blue-hover);
+  }
+
+  .hte-btn-secondary:focus-visible {
+    outline: 2px solid var(--hte-blue);
+    outline-offset: 2px;
+  }
+}
+
+.print-only {
+  display: none;
+}
+
+/* Clean print stylesheet for "Print / Save as PDF" with HTE branding header */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: var(--hte-text-dark) !important;
+    font-size: 11px !important;
+    line-height: 1.45 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-expand {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-section {
+    break-inside: auto;
+    margin-bottom: 14px !important;
+    box-shadow: none !important;
+  }
+
+  .hte-card {
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 10px !important;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid #CBD5E1 !important;
+    padding: 5px 6px !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  a {
+    color: var(--hte-navy) !important;
+    text-decoration: none !important;
+  }
+}
