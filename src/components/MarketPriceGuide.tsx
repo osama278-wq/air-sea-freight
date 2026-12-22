@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import type { MarketRate } from '../types/freight';
-import { formatNumber, getSafeHttpUrl } from '../utils/freight';
+import { formatNumber, getSafeHttpUrl, selectReliableRates } from '../utils/freight';
 import { SectionHeading } from './SectionHeading';
 
 const range = (low: number, high: number, digits = 2) =>
@@ -8,7 +8,10 @@ const range = (low: number, high: number, digits = 2) =>
     ? `${formatNumber(low, digits)} – ${formatNumber(high, digits)}`
     : formatNumber(low, digits);
 
-export function MarketPriceGuide({ rates }: { rates: MarketRate[] }) {
+export function MarketPriceGuide({ rates: allRates }: { rates: MarketRate[] }) {
+  const rates = selectReliableRates(allRates);
+  const hidden = allRates.length - rates.length;
+
   return (
     <section className="print-section space-y-4">
       <SectionHeading eyebrow="Budget" title="Market Price Guide">
@@ -95,6 +98,13 @@ export function MarketPriceGuide({ rates }: { rates: MarketRate[] }) {
           </div>
         )}
       </div>
+
+      {hidden > 0 && (
+        <p className="text-xs text-[var(--hte-muted)]">
+          {hidden} {hidden === 1 ? 'rate is' : 'rates are'} not shown because the source page could
+          not be opened to confirm the price.
+        </p>
+      )}
     </section>
   );
 }

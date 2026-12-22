@@ -331,6 +331,12 @@ export function sortOptionsByScore(
     .map((entry) => entry.option);
 }
 
+/** Leaves out unconfirmed rates when the same transport mode has a confirmed one. */
+export function selectReliableRates(rates: MarketRate[]): MarketRate[] {
+  const confirmedModes = new Set(rates.filter((rate) => rate.confirmed).map((rate) => rate.mode));
+  return rates.filter((rate) => rate.confirmed || !confirmedModes.has(rate.mode));
+}
+
 export function isTop3Provider(provider: string, top3: string[]): boolean {
   const normalizedTarget = provider.trim().toLowerCase();
   if (!normalizedTarget || !Array.isArray(top3) || top3.length === 0) return false;

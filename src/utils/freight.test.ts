@@ -14,6 +14,7 @@ import {
   isTop3Provider,
   normalizeConfidence,
   normalizeFreightResponse,
+  selectReliableRates,
   sortOptionsByScore,
 } from './freight';
 import { DEMO_FREIGHT_RESPONSE } from '../data/demoResponse';
@@ -121,4 +122,14 @@ test('applySubmittedFiles warns unless the backend confirms every file', () => {
     applySubmittedFiles(normalizeFreightResponse({}), [pdf, xlsx]).fileName,
     'po.pdf, packing.xlsx'
   );
+});
+
+test('selectReliableRates hides unconfirmed rates only when the mode has a confirmed one', () => {
+  const rate = (mode: string, low: number, confirmed: boolean) => ({
+    mode, low, confirmed, estimateLow: low, currency: 'USD', unit: '20ft',
+  });
+  const { marketRates } = normalizeFreightResponse({
+    marketRates: [rate("Sea FCL 20'", 1950, true), rate("Sea FCL 20'", 6100, false), rate('Air freight', 3, false)],
+  });
+  assert.deepEqual(selectReliableRates(marketRates ?? []).map((r) => r.low), [1950, 3]);
 });
