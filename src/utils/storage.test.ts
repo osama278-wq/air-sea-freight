@@ -72,3 +72,13 @@ test('storage helpers never throw on corrupted JSON or failing localStorage', ()
   corruptStorage.setItem('freightiq_history_v1', '{not valid json');
   assert.deepEqual(loadHistory(corruptStorage), []);
 });
+
+test('history keeps the original response instead of nesting it on every save', () => {
+  const storage = createMemoryStorage();
+  const original = { fileName: 'a.pdf', generatedAt: 'x', po: { poNumber: 'P' } };
+  for (let i = 0; i < 4; i += 1) {
+    const other = normalizeFreightResponse({ ...original, generatedAt: String(i) });
+    saveHistoryEntry(other, undefined, storage);
+  }
+  assert.deepEqual(loadHistory(storage)[3].data.raw, { ...original, generatedAt: '0' });
+});

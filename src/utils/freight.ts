@@ -2,6 +2,7 @@ import type {
   FreightEmailDraft,
   FreightSource,
   IncotermOption,
+  MarketRate,
   NormalizedFreightOption,
   NormalizedFreightResponse,
   NormalizedPoItem,
@@ -184,6 +185,7 @@ export function normalizeFreightResponse(raw: unknown): NormalizedFreightRespons
           priceType: asString(opt.priceType),
           estimatedTotal: asNullableNumber(opt.estimatedTotal),
           transitDays: asNullableNumber(opt.transitDays),
+          transitEstimated: asBoolean(opt.transitEstimated),
           contactEmail: emailVal || null,
           sourceUrl: asString(opt.sourceUrl),
           confidence: asString(opt.confidence),
@@ -218,9 +220,40 @@ export function normalizeFreightResponse(raw: unknown): NormalizedFreightRespons
           missingRecipient: asBoolean(email.missingRecipient) || to.length === 0,
           gmailDraftId,
           draftError,
+          recipientStatus:
+            email.recipientStatus === 'found' || email.recipientStatus === 'check'
+              ? email.recipientStatus
+              : null,
+          recipientFoundOn: asString(email.recipientFoundOn),
         };
       })
     : [];
+
+  const marketRates: MarketRate[] | null = Array.isArray(root.marketRates)
+    ? root.marketRates.flatMap((rateRaw) => {
+        const rate = asRecord(rateRaw);
+        const low = asNullableNumber(rate.low);
+        const estimateLow = asNullableNumber(rate.estimateLow);
+        if (low === null || estimateLow === null) return [];
+        return [
+          {
+            mode: asString(rate.mode),
+            lane: asString(rate.lane),
+            low,
+            high: asNullableNumber(rate.high) ?? low,
+            currency: asString(rate.currency, 'USD'),
+            unit: asString(rate.unit),
+            period: asString(rate.period),
+            exactLane: asBoolean(rate.exactLane),
+            quantity: asNullableNumber(rate.quantity) ?? 1,
+            estimateLow,
+            estimateHigh: asNullableNumber(rate.estimateHigh) ?? estimateLow,
+            sourceTitle: asString(rate.sourceTitle),
+            sourceUrl: asString(rate.sourceUrl),
+          },
+        ];
+      })
+    : null;
 
   return {
     ok: root.ok === undefined ? true : Boolean(root.ok),
@@ -252,6 +285,7 @@ export function normalizeFreightResponse(raw: unknown): NormalizedFreightRespons
     top3: asStringArray(root.top3),
     sources,
     emails,
+    marketRates,
     raw,
   };
 }

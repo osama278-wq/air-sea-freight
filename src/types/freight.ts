@@ -74,6 +74,22 @@ export interface FreightSource {
   uri: string;
 }
 
+export interface MarketRate {
+  mode: string;
+  lane: string;
+  low: number;
+  high: number;
+  currency: string;
+  unit: string;
+  period: string;
+  exactLane: boolean;
+  quantity: number;
+  estimateLow: number;
+  estimateHigh: number;
+  sourceTitle: string;
+  sourceUrl: string;
+}
+
 export interface FreightEmailDraft {
   provider: string;
   to: string;
@@ -82,6 +98,9 @@ export interface FreightEmailDraft {
   missingRecipient: boolean;
   gmailDraftId: string | null;
   draftError: string | null;
+  /** 'found' = the address appears on the provider's own website */
+  recipientStatus?: 'found' | 'check' | null;
+  recipientFoundOn?: string;
 }
 
 export interface FreightResponse {
@@ -142,6 +161,7 @@ export interface NormalizedFreightOption {
   priceType: string;
   estimatedTotal: number | null;
   transitDays: number | null;
+  transitEstimated: boolean;
   contactEmail: string | null;
   sourceUrl: string;
   confidence: string;
@@ -170,6 +190,8 @@ export interface NormalizedFreightResponse {
   top3: string[];
   sources: FreightSource[];
   emails: FreightEmailDraft[];
+  /** null for reports made before the price guide existed */
+  marketRates: MarketRate[] | null;
   raw: unknown;
 }
 
