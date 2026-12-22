@@ -21,6 +21,15 @@ function getDefaultStorage(): StorageLike | null {
   return null;
 }
 
+/** The backend's own answer, without the wrappers older versions added on every save. */
+function originalResponse(data: unknown): unknown {
+  let current = data;
+  while (current && typeof current === 'object' && 'raw' in current && current.raw) {
+    current = (current as { raw: unknown }).raw;
+  }
+  return current;
+}
+
 export function loadHistory(storage: StorageLike | null = getDefaultStorage()): HistoryEntry[] {
   if (!storage) return [];
   try {
@@ -41,7 +50,7 @@ export function loadHistory(storage: StorageLike | null = getDefaultStorage()): 
               ? record.savedAt
               : new Date().toISOString(),
           isDemo: Boolean(record.isDemo),
-          data: normalizeFreightResponse(record.data),
+          data: { ...normalizeFreightResponse(record.data), raw: originalResponse(record.data) },
         };
       });
   } catch {

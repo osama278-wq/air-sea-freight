@@ -83,4 +83,8 @@ The app sends one `multipart/form-data` POST to the n8n webhook.
 
 The response should include `filesRead` (number of files the workflow actually read). If it is missing for anything other than a single PDF, or lower than `fileCount`, the results page shows a warning.
 
+Optional response fields: `marketRates` (sourced market rates with `low`, `high`, `unit`, `estimateLow`, `estimateHigh`, `sourceUrl`), `options[].transitEstimated`, and `emails[].recipientStatus` (`found` or `check`) with `recipientFoundOn`.
+
+Received quotes entered on the results page are saved in the browser only.
+
 Pictures inside XLSX and DOCX files are not read. Save such files as PDF instead.

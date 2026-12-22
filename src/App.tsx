@@ -265,6 +265,7 @@ export default function App() {
 
         {screen === 'results' && activeResult && (
           <ResultsScreen
+            key={`${activeResult.po.poNumber}|${activeResult.generatedAt}`}
             result={activeResult}
             isDemo={activeIsDemo}
             onNewSearch={() => {
