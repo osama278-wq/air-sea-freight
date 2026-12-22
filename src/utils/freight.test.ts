@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MAX_PDF_SIZE_BYTES,
+  applySubmittedFiles,
   buildClipboardEmailText,
   buildJsonDownloadFilename,
   checkWebhookConfig,
@@ -15,33 +15,8 @@ import {
   normalizeConfidence,
   normalizeFreightResponse,
   sortOptionsByScore,
-  validatePdfFile,
 } from './freight';
 import { DEMO_FREIGHT_RESPONSE } from '../data/demoResponse';
-
-test('validatePdfFile accepts valid PDF up to 20 MB and rejects invalid files', () => {
-  assert.equal(validatePdfFile(null).valid, false);
-  assert.equal(
-    validatePdfFile({ name: 'po.pdf', size: 1024, type: 'application/pdf' }).valid,
-    true
-  );
-  assert.equal(
-    validatePdfFile({ name: 'PO_UPPER.PDF', size: MAX_PDF_SIZE_BYTES, type: '' }).valid,
-    true
-  );
-  assert.equal(
-    validatePdfFile({ name: 'sheet.xlsx', size: 5000, type: 'application/vnd.ms-excel' }).valid,
-    false
-  );
-  assert.equal(
-    validatePdfFile({ name: 'huge.pdf', size: MAX_PDF_SIZE_BYTES + 1, type: 'application/pdf' }).valid,
-    false
-  );
-  assert.equal(
-    validatePdfFile({ name: 'empty.pdf', size: 0, type: 'application/pdf' }).valid,
-    false
-  );
-});
 
 test('getWorkingStepIndex maps exact elapsed time thresholds', () => {
   assert.equal(getWorkingStepIndex(0), 0);
@@ -129,4 +104,21 @@ test('formatters and config helper produce clean output', () => {
   const clip = buildClipboardEmailText(demoNorm.emails[1]);
   assert.ok(clip.includes('To: [Add recipient]'));
   assert.ok(clip.includes('Subject: RFQ:'));
+});
+
+test('applySubmittedFiles warns unless the backend confirms every file', () => {
+  const pdf = { name: 'po.pdf', isPdf: true };
+  const xlsx = { name: 'packing.xlsx', isPdf: false };
+  const warnings = (raw: object, files: (typeof pdf)[]) =>
+    applySubmittedFiles(normalizeFreightResponse(raw), files).warnings.length;
+
+  assert.equal(warnings({}, [pdf]), 0);
+  assert.equal(warnings({}, [xlsx]), 1);
+  assert.equal(warnings({}, [pdf, xlsx]), 1);
+  assert.equal(warnings({ filesRead: 1 }, [pdf, xlsx]), 1);
+  assert.equal(warnings({ filesRead: 2 }, [pdf, xlsx]), 0);
+  assert.equal(
+    applySubmittedFiles(normalizeFreightResponse({}), [pdf, xlsx]).fileName,
+    'po.pdf, packing.xlsx'
+  );
 });

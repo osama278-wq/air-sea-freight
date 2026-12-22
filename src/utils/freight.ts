@@ -7,7 +7,6 @@ import type {
   NormalizedPoItem,
 } from '../types/freight';
 
-export const MAX_PDF_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 export const REQUEST_TIMEOUT_MS = 300_000; // 300 seconds
 export const FIXED_DESTINATION = 'Muscat, Oman';
 
@@ -74,56 +73,6 @@ export function formatElapsedTime(elapsedSeconds: number): string {
   const mins = Math.floor(safeSec / 60);
   const secs = safeSec % 60;
   return `${mins}:${secs.toString().padStart(2, '0')}`;
-}
-
-export type FileValidationErrorCode = 'missing' | 'not_pdf' | 'empty' | 'too_large';
-
-export interface FileValidationResult {
-  valid: boolean;
-  code?: FileValidationErrorCode;
-  error?: string;
-}
-
-export function validatePdfFile(
-  file: Pick<File, 'name' | 'size' | 'type'> | null | undefined
-): FileValidationResult {
-  if (!file) {
-    return {
-      valid: false,
-      code: 'missing',
-      error: 'Please attach a purchase order PDF before continuing.',
-    };
-  }
-
-  const nameLower = (file.name || '').toLowerCase();
-  const isPdfMime = file.type === 'application/pdf' || file.type === 'application/x-pdf';
-  const hasPdfExt = nameLower.endsWith('.pdf');
-
-  if (!isPdfMime && !hasPdfExt) {
-    return {
-      valid: false,
-      code: 'not_pdf',
-      error: 'Only PDF files (.pdf) are accepted.',
-    };
-  }
-
-  if (file.size <= 0) {
-    return {
-      valid: false,
-      code: 'empty',
-      error: 'The selected PDF file is empty.',
-    };
-  }
-
-  if (file.size > MAX_PDF_SIZE_BYTES) {
-    return {
-      valid: false,
-      code: 'too_large',
-      error: `PDF exceeds the 20 MB limit (${formatFileSize(file.size)} selected).`,
-    };
-  }
-
-  return { valid: true };
 }
 
 export function formatFileSize(bytes: number): string {
@@ -305,6 +254,28 @@ export function normalizeFreightResponse(raw: unknown): NormalizedFreightRespons
     emails,
     raw,
   };
+}
+
+/**
+ * Records which files were submitted and warns when the backend has not confirmed reading
+ * all of them, so freight totals are never silently based on a partial order.
+ */
+export function applySubmittedFiles(
+  result: NormalizedFreightResponse,
+  files: { name: string; isPdf: boolean }[]
+): NormalizedFreightResponse {
+  const fileName = files.map((file) => file.name).join(', ') || result.fileName;
+  const isSinglePdf = files.length === 1 && files[0].isPdf;
+  const filesRead = asNullableNumber(asRecord(result.raw).filesRead);
+  if (filesRead === null ? isSinglePdf : filesRead >= files.length) {
+    return { ...result, fileName };
+  }
+
+  const warning =
+    filesRead === null
+      ? `The n8n workflow did not confirm that it read all submitted files (${fileName}). Check the line items and totals against your documents before using these results.`
+      : `The n8n workflow read only ${filesRead} of ${files.length} submitted files (${fileName}). Weights, volume and prices may be incomplete.`;
+  return { ...result, fileName, warnings: [warning, ...result.warnings] };
 }
 
 export function sortOptionsByScore(

@@ -1,10 +1,10 @@
 # FreightIQ Agent
 
-Single-page procurement freight intelligence web application for teams in Muscat, Oman. Upload a supplier purchase order PDF to calculate cargo metrics, compare indicative sea and air freight options to Muscat, and prepare RFQ email drafts via an n8n webhook backend.
+Single-page procurement freight intelligence web application for teams in Muscat, Oman. Upload 1–3 supplier purchase order documents (PDF, XLSX, DOCX) to calculate cargo metrics, compare indicative sea and air freight options to Muscat, and prepare RFQ email drafts via an n8n webhook backend.
 
 ## Features
 
-- **Purchase Order Upload**: Drag-and-drop single PDF upload (max 20 MB), fixed Muscat destination, optional overrides (origin, cargo ready date, Incoterm, preferred mode, notes), and a built-in Ningbo → Muscat **Demo** preview.
+- **Purchase Order Upload**: Drag-and-drop upload of 1–3 PDF, XLSX or DOCX files (max 20 MB total), fixed Muscat destination, optional overrides (origin, cargo ready date, Incoterm, preferred mode, notes), and a built-in Ningbo → Muscat **Demo** preview.
 - **Progress Tracking**: Timed 4-step workflow view with 300-second request timeout and cancellation support.
 - **Results Workspace**: Cargo summary stats, goods line items with Dangerous Goods flags, lane summary and recommendation, score-sorted provider comparison with Top 3 highlighting, RFQ email draft cards (Copy & Open Gmail drafts), sources, JSON export, and clean print/PDF layout.
 - **Local History**: Saves the last 10 results in `localStorage` with a slide-over History drawer.
@@ -68,3 +68,19 @@ Single-page procurement freight intelligence web application for teams in Muscat
    - **Destination**: `/index.html`
    - **Action**: `Rewrite`
 6. Click **Create Static Site**. Render will install dependencies, build into `dist`, and serve the application.
+
+## Webhook Request Contract
+
+The app sends one `multipart/form-data` POST to the n8n webhook.
+
+| Field | Content |
+| --- | --- |
+| `po`, `po2`, `po3` | PDF files, in the order added. Only the ones used are sent; none if there are no PDFs. |
+| `documentText` | Text of all XLSX and DOCX files, each starting with `===== FILE: name =====`. Table rows are `a \| b \| c`. Empty for PDF-only requests. |
+| `fileCount` | Number of files submitted (1–3) |
+| `filesMeta` | JSON array of `{ "name", "type", "field" }` |
+| `key`, `origin`, `readyDate`, `incoterm`, `mode`, `notes` | Unchanged |
+
+The response should include `filesRead` (number of files the workflow actually read). If it is missing for anything other than a single PDF, or lower than `fileCount`, the results page shows a warning.
+
+Pictures inside XLSX and DOCX files are not read. Save such files as PDF instead.

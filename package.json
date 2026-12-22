@@ -13,9 +13,11 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
+    "fflate": "^0.8.4",
     "lucide-react": "^0.546.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "read-excel-file": "^9.3.32",
     "vite": "^8.3.0",
     "express": "^4.21.2",
     "dotenv": "^17.2.3",

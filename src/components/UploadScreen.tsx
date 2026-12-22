@@ -2,9 +2,11 @@ import { useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  FileSpreadsheet,
   FileText,
   MapPin,
   Play,
+  Plus,
   RefreshCw,
   Search,
   Upload,
@@ -15,8 +17,14 @@ import {
   FIXED_DESTINATION,
   INCOTERM_OPTIONS,
   formatFileSize,
-  validatePdfFile,
 } from '../utils/freight';
+import {
+  ACCEPTED_FILE_TYPES,
+  MAX_FILES,
+  addFiles,
+  getDocumentKind,
+  validateFiles,
+} from '../utils/documents';
 
 interface UploadScreenProps {
   values: UploadFormValues;
@@ -45,48 +53,47 @@ export function UploadScreen({
 }: UploadScreenProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const [fileErrors, setFileErrors] = useState<string[]>([]);
 
   const isConfigured = missingEnvVars.length === 0;
+  const hasFiles = values.files.length > 0;
+  const canAddMore = values.files.length < MAX_FILES;
 
-  const handleSelectedFile = (candidate: File | null | undefined) => {
-    if (!candidate) return;
-    const validation = validatePdfFile(candidate);
-    if (!validation.valid) {
-      setFileError(validation.error || 'Invalid PDF file.');
-      return;
+  const handleSelectedFiles = (candidates: File[]) => {
+    if (candidates.length === 0) return;
+    const { files, errors } = addFiles(values.files, candidates);
+    setFileErrors(errors);
+    if (files.length > values.files.length) {
+      onClearError();
+      onChange({ ...values, files });
     }
-    setFileError(null);
-    onClearError();
-    onChange({ ...values, file: candidate });
   };
 
   const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = event.target.files?.[0];
-    handleSelectedFile(selected);
+    handleSelectedFiles(Array.from(event.target.files ?? []));
     event.target.value = '';
   };
 
   const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
-    const dropped = event.dataTransfer.files?.[0];
-    handleSelectedFile(dropped);
+    handleSelectedFiles(Array.from(event.dataTransfer.files));
   };
 
-  const handleRemoveFile = () => {
-    setFileError(null);
-    onChange({ ...values, file: null });
+  const handleRemoveFile = (index: number) => {
+    setFileErrors([]);
+    onClearError();
+    onChange({ ...values, files: values.files.filter((_, i) => i !== index) });
   };
 
   const handleFormSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const validation = validatePdfFile(values.file);
-    if (!validation.valid) {
-      setFileError(validation.error || 'Please attach a valid PDF file.');
+    const error = validateFiles(values.files);
+    if (error) {
+      setFileErrors([error]);
       return;
     }
-    setFileError(null);
+    setFileErrors([]);
     onSubmit();
   };
 
@@ -101,7 +108,7 @@ export function UploadScreen({
             Sourcing for HTE Projects
           </h1>
           <p className="mt-3 text-[15px] sm:text-base text-white/80 max-w-3xl leading-[1.7]">
-            Upload a supplier purchase order PDF to calculate cargo metrics, compare freight
+            Upload supplier purchase order documents to calculate cargo metrics, compare freight
             providers to Muscat, and draft ready-to-send RFQs.
           </p>
         </div>
@@ -141,7 +148,7 @@ export function UploadScreen({
                   </span>
                   . Add them to your{' '}
                   <code className="font-mono text-xs bg-amber-100 px-1.5 py-0.5 rounded">.env</code>{' '}
-                  file and rebuild to submit live PDFs. You can still use the{' '}
+                  file and rebuild to submit live documents. You can still use the{' '}
                   <strong className="font-semibold">Demo</strong> button below to preview a full
                   Ningbo to Muscat report immediately.
                 </p>
@@ -181,24 +188,25 @@ export function UploadScreen({
         {/* Main Upload & Shipment Form Card */}
         <form onSubmit={handleFormSubmit} noValidate className="hte-card overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-[#E5E7EB]">
-            {/* Left Column: PDF Dropzone + Fixed Destination */}
+            {/* Left Column: Document Dropzone + Fixed Destination */}
             <div className="lg:col-span-5 p-4 sm:p-6 lg:p-7 flex flex-col justify-between gap-6">
               <div>
                 <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                   <label
-                    htmlFor="po-pdf-input"
+                    htmlFor="po-files-input"
                     className="text-sm font-semibold text-[var(--hte-navy)]"
                   >
-                    Purchase Order PDF <span className="text-red-700">*</span>
+                    Purchase Order Files <span className="text-red-700">*</span>
                   </label>
-                  <span className="text-xs text-[var(--hte-muted)]">1 PDF, max 20 MB</span>
+                  <span className="text-xs text-[var(--hte-muted)]">1–3 files, max 20 MB total</span>
                 </div>
 
                 <input
                   ref={fileInputRef}
-                  id="po-pdf-input"
+                  id="po-files-input"
                   type="file"
-                  accept="application/pdf,.pdf"
+                  multiple
+                  accept={ACCEPTED_FILE_TYPES}
                   onChange={handleFileInputChange}
                   className="sr-only"
                 />
@@ -213,46 +221,67 @@ export function UploadScreen({
                   className={`rounded-[6px] border-2 border-dashed p-5 sm:p-6 text-center transition-colors ${
                     isDragging
                       ? 'border-[var(--hte-blue)] bg-[#EEF5FC]'
-                      : fileError
+                      : fileErrors.length > 0
                         ? 'border-red-300 bg-red-50/40'
-                        : values.file
+                        : hasFiles
                           ? 'border-[var(--hte-blue)]/45 bg-[#EEF5FC]/50'
                           : 'border-slate-300 bg-[#F8FAFC] hover:border-[var(--hte-blue)]/60'
                   }`}
                 >
-                  {values.file ? (
+                  {hasFiles ? (
                     <div className="space-y-3">
-                      <div className="mx-auto w-11 h-11 rounded-[6px] bg-[#EEF5FC] text-[var(--hte-blue)] flex items-center justify-center">
-                        <FileText className="w-6 h-6" aria-hidden="true" />
-                      </div>
-                      <div className="space-y-1">
-                        <p
-                          className="text-sm font-semibold text-[var(--hte-navy)] break-all"
-                          data-testid="selected-file-name"
-                        >
-                          {values.file.name}
-                        </p>
-                        <p className="text-xs font-medium text-[var(--hte-muted)] tabular-nums">
-                          {formatFileSize(values.file.size)}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                      <ul className="space-y-2 text-left">
+                        {values.files.map((file, index) => {
+                          const kind = getDocumentKind(file);
+                          const Icon = kind === 'xlsx' ? FileSpreadsheet : FileText;
+                          return (
+                            <li
+                              key={`${file.name}-${file.size}`}
+                              className="flex items-center gap-3 bg-white border border-[#E5E7EB] rounded-[5px] p-2.5"
+                            >
+                              <Icon
+                                className="w-5 h-5 text-[var(--hte-blue)] shrink-0"
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p
+                                  className="text-sm font-semibold text-[var(--hte-navy)] break-all leading-snug"
+                                  data-testid="selected-file-name"
+                                >
+                                  {file.name}
+                                </p>
+                                <p className="text-xs text-[var(--hte-muted)] tabular-nums">
+                                  {kind?.toUpperCase()} · {formatFileSize(file.size)}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveFile(index)}
+                                aria-label={`Remove ${file.name}`}
+                                className="p-1.5 text-red-700 hover:bg-red-50 rounded-[4px] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                              >
+                                <X className="w-4 h-4" aria-hidden="true" />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      {canAddMore ? (
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="px-3.5 py-1.5 text-xs font-semibold text-[var(--hte-blue)] bg-white border border-[var(--hte-blue)] hover:bg-[#EEF5FC] rounded-[5px] transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-[var(--hte-blue)] bg-white border border-[var(--hte-blue)] hover:bg-[#EEF5FC] rounded-[5px] transition-colors whitespace-nowrap"
                         >
-                          Replace PDF
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>
+                            Add another file ({values.files.length} of {MAX_FILES})
+                          </span>
                         </button>
-                        <button
-                          type="button"
-                          onClick={handleRemoveFile}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-[5px] transition-colors whitespace-nowrap"
-                        >
-                          <X className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Remove</span>
-                        </button>
-                      </div>
+                      ) : (
+                        <p className="text-xs text-[var(--hte-muted)]">
+                          {MAX_FILES} of {MAX_FILES} files added
+                        </p>
+                      )}
                     </div>
                   ) : (
                     <div className="space-y-3 py-2">
@@ -261,10 +290,10 @@ export function UploadScreen({
                       </div>
                       <div className="space-y-1">
                         <p className="text-sm font-medium text-[var(--hte-text-dark)]">
-                          Drag and drop a purchase order PDF
+                          Drag and drop purchase order files
                         </p>
                         <p className="text-xs text-[var(--hte-muted)]">
-                          Or choose a file from your computer
+                          PDF, Excel (.xlsx) or Word (.docx)
                         </p>
                       </div>
                       <button
@@ -272,20 +301,21 @@ export function UploadScreen({
                         onClick={() => fileInputRef.current?.click()}
                         className="inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-[var(--hte-blue)] bg-white border border-[var(--hte-blue)] hover:bg-[#EEF5FC] rounded-[5px] transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--hte-blue)]"
                       >
-                        Select PDF file
+                        Select files
                       </button>
                     </div>
                   )}
                 </div>
 
-                {fileError && (
-                  <p
-                    role="alert"
-                    className="mt-2.5 text-xs font-medium text-red-700 flex items-center gap-1.5"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span>{fileError}</span>
-                  </p>
+                {fileErrors.length > 0 && (
+                  <ul role="alert" className="mt-2.5 space-y-1 text-xs font-medium text-red-700">
+                    {fileErrors.map((error, index) => (
+                      <li key={`${index}-${error}`} className="flex items-start gap-1.5">
+                        <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        <span className="break-words min-w-0">{error}</span>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </div>
 

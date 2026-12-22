@@ -11,7 +11,7 @@ export type IncotermOption =
 export type FreightModeOption = 'compare' | 'air' | 'sea';
 
 export interface UploadFormValues {
-  file: File | null;
+  files: File[];
   origin: string;
   readyDate: string;
   incoterm: IncotermOption;
@@ -86,6 +86,8 @@ export interface FreightEmailDraft {
 
 export interface FreightResponse {
   ok: boolean;
+  /** Number of uploaded files the n8n workflow actually read */
+  filesRead?: number;
   fileName: string;
   generatedAt: string;
   po: FreightPo;
