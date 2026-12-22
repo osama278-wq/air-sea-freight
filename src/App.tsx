@@ -13,10 +13,11 @@ import type {
 } from './types/freight';
 import {
   REQUEST_TIMEOUT_MS,
+  applySubmittedFiles,
   checkWebhookConfig,
   normalizeFreightResponse,
-  validatePdfFile,
 } from './utils/freight';
+import { appendDocuments, getDocumentKind, validateFiles } from './utils/documents';
 import {
   clearHistory,
   loadHistory,
@@ -25,7 +26,7 @@ import {
 } from './utils/storage';
 
 const INITIAL_FORM_VALUES: UploadFormValues = {
-  file: null,
+  files: [],
   origin: '',
   readyDate: '',
   incoterm: 'unknown',
@@ -82,9 +83,10 @@ export default function App() {
   };
 
   const handleSubmit = async () => {
-    const validation = validatePdfFile(formValues.file);
-    if (!validation.valid || !formValues.file) {
-      setErrorMessage(validation.error || 'Please attach a valid PDF file.');
+    const files = formValues.files;
+    const filesError = validateFiles(files);
+    if (filesError) {
+      setErrorMessage(filesError);
       return;
     }
 
@@ -108,7 +110,7 @@ export default function App() {
 
     try {
       const formData = new FormData();
-      formData.append('po', formValues.file);
+      await appendDocuments(formData, files);
       formData.append('key', sharedKey.trim());
       formData.append('origin', formValues.origin.trim());
       formData.append('readyDate', formValues.readyDate.trim());
@@ -163,7 +165,10 @@ export default function App() {
         throw new Error(detail);
       }
 
-      const normalized = normalizeFreightResponse(parsed);
+      const normalized = applySubmittedFiles(
+        normalizeFreightResponse(parsed),
+        files.map((file) => ({ name: file.name, isPdf: getDocumentKind(file) === 'pdf' }))
+      );
       setActiveResult(normalized);
       setActiveIsDemo(false);
       setHistory(saveHistoryEntry(normalized, { isDemo: false }));
@@ -251,7 +256,7 @@ export default function App() {
 
         {screen === 'working' && (
           <WorkingScreen
-            fileName={formValues.file?.name || 'purchase-order.pdf'}
+            fileName={formValues.files.map((file) => file.name).join(', ')}
             origin={formValues.origin}
             elapsedSeconds={elapsedSeconds}
             onCancel={handleCancelWorking}
