@@ -245,6 +245,8 @@ export function normalizeFreightResponse(raw: unknown): NormalizedFreightRespons
             unit: asString(rate.unit),
             period: asString(rate.period),
             exactLane: asBoolean(rate.exactLane),
+            scope: asString(rate.scope),
+            confirmed: asBoolean(rate.confirmed),
             quantity: asNullableNumber(rate.quantity) ?? 1,
             estimateLow,
             estimateHigh: asNullableNumber(rate.estimateHigh) ?? estimateLow,

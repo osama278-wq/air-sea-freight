@@ -12,8 +12,9 @@ export function MarketPriceGuide({ rates }: { rates: MarketRate[] }) {
   return (
     <section className="print-section space-y-4">
       <SectionHeading eyebrow="Budget" title="Market Price Guide">
-        Published market rates found on Google, applied to this cargo. Base freight only: port
-        charges, customs and delivery are extra. Use it to judge the formal offers.
+        Published market rates found on Google, applied to this cargo. Port-to-port rates exclude
+        port charges, customs and delivery, which can cost more than the freight itself. Use this to
+        judge the formal offers.
       </SectionHeading>
 
       <div className="hte-card overflow-hidden">
@@ -42,6 +43,11 @@ export function MarketPriceGuide({ rates }: { rates: MarketRate[] }) {
                     <tr key={index} className="odd:bg-white even:bg-[#F8FAFC] align-top">
                       <td className="py-3.5 px-4 font-semibold text-[var(--hte-navy)] whitespace-nowrap">
                         {rate.mode}
+                        {(rate.scope === 'port-to-port' || rate.scope === 'door-to-door') && (
+                          <span className="block text-xs font-normal text-[var(--hte-muted)]">
+                            {rate.scope === 'door-to-door' ? 'Door to door' : 'Port to port'}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 min-w-[170px]">
                         {rate.lane}
@@ -75,6 +81,11 @@ export function MarketPriceGuide({ rates }: { rates: MarketRate[] }) {
                         ) : (
                           '—'
                         )}
+                        <span
+                          className={`block text-xs ${rate.confirmed ? 'text-emerald-800' : 'text-amber-800'}`}
+                        >
+                          {rate.confirmed ? 'Price seen on page' : 'Open and check'}
+                        </span>
                       </td>
                     </tr>
                   );
