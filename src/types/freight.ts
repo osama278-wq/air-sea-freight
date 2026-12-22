@@ -83,6 +83,9 @@ export interface MarketRate {
   unit: string;
   period: string;
   exactLane: boolean;
+  scope: string;
+  /** true = the workflow opened the source page and found these numbers on it */
+  confirmed: boolean;
   quantity: number;
   estimateLow: number;
   estimateHigh: number;
